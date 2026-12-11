@@ -470,8 +470,8 @@ export class IoBrokerSource extends EventEmitter {
    * Whether `userId` may operate the home through HomeApp (switch, run scenes, acknowledge notifications,
    * control the 3D printer or Spotify …): an administrator, or a member of a group that may write states
    * (`common.acl.state.write`, "State permissions → write" in Admin). A user without that right may only look.
-   * This also covers what ioBroker does not check itself, like the printer, Spotify and the demo
-   * installation. Without ioBroker or without a user (development server) true.
+   * This also covers what ioBroker does not check itself, like the printer and Spotify; what is only simulated
+   * stays open (see app/access.js). Without ioBroker or without a user (development server) true.
    *
    * @param {string|undefined} userId e.g. `system.user.anna`
    * @returns {Promise<boolean>}

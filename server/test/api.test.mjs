@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { localizeResponses } from '../src/i18n/index.js';
 import { registerApiRoutes } from '../src/routes/index.js';
-import { onlySimulated, requireAdmin, requireOperateRight } from '../src/app/access.js';
+import { checkedByIoBroker, onlySimulated, requireAdmin, requireOperateRight } from '../src/app/access.js';
 import { IoBrokerSource } from '../src/iobroker.js';
 
 test('disabled modules reject direct API requests', async (t) => {
@@ -352,6 +352,18 @@ test('requireOperateRight refuses when the check fails', async () => {
   assert.equal(passed, false);
   await middleware({ method: 'GET' }, res, () => (passed = true));
   assert.equal(passed, true, 'reading needs no check');
+});
+
+test('the web components keep the rights ioBroker gives the user', async () => {
+  assert.equal(checkedByIoBroker({ method: 'POST', path: '/api/wc/sendto' }), true);
+  assert.equal(checkedByIoBroker({ method: 'POST', path: '/API/WC/State/' }), true);
+  assert.equal(checkedByIoBroker({ method: 'POST', path: '/api/state' }), false);
+  assert.equal(checkedByIoBroker({ method: 'POST', path: '/api/wcx/state' }), false);
+  // the bridge checks state rights and "sendto" itself: a viewer whose group may send messages keeps that
+  const middleware = requireOperateRight(async () => false);
+  let passed = false;
+  await middleware({ method: 'POST', path: '/api/wc/sendto' }, {}, () => (passed = true));
+  assert.equal(passed, true);
 });
 
 test('mayOperate: administrators and members of a group that may write states', async () => {

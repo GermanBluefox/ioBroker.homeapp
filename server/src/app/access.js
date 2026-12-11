@@ -6,7 +6,8 @@
  * write"); ioBroker checks the rights of that user on every write as well (see iobroker.js). A user without
  * that right may only look, also at what ioBroker does not check itself: the 3D printer, Spotify and the
  * notifications. What is only simulated stays open to them: in demo mode the simulated installation (switching,
- * scenes, its notifications), and the simulated 3D printer and Spotify player. Changing the app – settings, start page, modules, device discovery, the datapoint search
+ * scenes, its notifications), and the simulated 3D printer and Spotify player. The web components of adapters
+ * keep the rights ioBroker gives the user: their bridge runs every call with them. Changing the app – settings, start page, modules, device discovery, the datapoint search
  * over all objects, linked accounts – needs an ioBroker administrator: the user `admin` or a member of the
  * group `administrator`. With web's authentication switched off, web's default user is the user of every
  * request. Without ioBroker (development server) everybody is an administrator.
@@ -38,6 +39,13 @@ export const DEMO_ROUTES = Object.freeze([
   ['POST', /^\/api\/alerts\/ack$/],
   ['POST', /^\/api\/alerts\/[^/]+\/ack$/],
 ]);
+
+/**
+ * Requests whose rights ioBroker checks itself: the bridge of the web components runs every call with the
+ * rights of the user (state and object rights, "sendto" for messages), see webcomponents/bridge.js. A user
+ * who may not write states may still send a message to an instance if their group allows it.
+ */
+const CHECKED_BY_IOBROKER = /^\/api\/wc\//;
 
 /** Commands of the 3D printer and of Spotify: they only reach a simulation while that one is the simulated one. */
 const PRINTER_ROUTE = ['POST', /^\/api\/printer\/command$/];
@@ -85,6 +93,14 @@ export const onlySimulated = (req, { demo = false, printer = false, spotify = fa
 };
 
 /**
+ * True if ioBroker checks the rights of a request itself (see {@link CHECKED_BY_IOBROKER}).
+ *
+ * @param {import('express').Request} req the request (method and path below the app)
+ * @returns {boolean}
+ */
+export const checkedByIoBroker = (req) => CHECKED_BY_IOBROKER.test(routed(req).path);
+
+/**
  * Middleware that answers the requests of {@link ADMIN_ROUTES} with 403 unless the user is an administrator.
  * A failed check (ioBroker not answering) refuses as well.
  *
@@ -104,7 +120,8 @@ export function requireAdmin(isAdmin) {
 /**
  * Middleware that answers every changing request (any method but GET, HEAD and OPTIONS) with 403 unless the
  * user may operate the home (see IoBrokerSource#mayOperate). A request that only operates something simulated
- * (see {@link onlySimulated}) passes for everybody. A failed check refuses as well.
+ * (see {@link onlySimulated}) and one whose rights ioBroker checks itself (see {@link checkedByIoBroker}) pass
+ * for everybody. A failed check refuses as well.
  *
  * @param {(req: import('express').Request) => Promise<boolean>} mayOperate
  * @param {() => {demo?: boolean, printer?: boolean, spotify?: boolean}} [simulated] what is simulated right now
@@ -112,7 +129,7 @@ export function requireAdmin(isAdmin) {
  */
 export function requireOperateRight(mayOperate, simulated = () => ({})) {
   return async (req, res, next) => {
-    if (READ_METHODS.has(req.method) || onlySimulated(req, simulated())) {
+    if (READ_METHODS.has(req.method) || checkedByIoBroker(req) || onlySimulated(req, simulated())) {
       return next();
     }
     const allowed = await mayOperate(req).catch(() => false);
