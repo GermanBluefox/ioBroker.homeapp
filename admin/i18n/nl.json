@@ -24,8 +24,10 @@
     "settings.afterSave": "Na het opslaan laadt de gekozen web-instantie HomeApp automatisch. Open het in de browser via http(s)://<ioBroker host>:<web port>/homeapp/ – of gebruik de link “Open HomeApp” in het instantieoverzicht.",
     "settings.connection.title": "Verbinding met de web-adapter",
     "settings.documentation": "Documentatie op GitHub",
+    "settings.mainWebInstance.help": "Met alle web-instanties draait HomeApp in deze; de andere sturen /homeapp/ door met de gebruiker die daar is aangemeld",
+    "settings.mainWebInstance.label": "Hoofd-web-instantie",
     "settings.noCredentials": "HomeApp leest en schrijft de ioBroker-datapunten rechtstreeks via de web-adapter – adres, gebruiker of wachtwoord hoeven niet te worden ingevoerd. Alle overige instellingen (gegevensbron, apparaten, kamers, taal, camera's, weer …) worden rechtstreeks in de app onder “Settings” gedaan.",
-    "settings.webInstance.help": "De web-instantie waarop HomeApp draait (standaard: web.0)",
+    "settings.webInstance.help": "De web-instantie waarop HomeApp draait (standaard: web.0); met „alle” biedt elke web-instantie HomeApp aan",
     "settings.webInstance.label": "Instantie van de web-adapter",
     "tab.help": "Hulp",
     "tab.settings": "Instellingen"

@@ -24,8 +24,10 @@
     "settings.afterSave": "保存后，所选 web 实例会自动加载 HomeApp。在浏览器中通过 http(s)://<ioBroker host>:<web port>/homeapp/ 打开，或使用实例列表中的“Open HomeApp”链接。",
     "settings.connection.title": "连接到 web 适配器",
     "settings.documentation": "GitHub 上的文档",
+    "settings.mainWebInstance.help": "选择全部 web 实例时，HomeApp 在此实例中运行；其他实例将 /homeapp/ 连同其登录用户转发给它",
+    "settings.mainWebInstance.label": "主 web 实例",
     "settings.noCredentials": "HomeApp 通过 web 适配器直接读写 ioBroker 数据点——无需输入地址、用户名或密码。所有其他设置（数据源、设备、房间、语言、摄像头、天气……）都直接在应用的“Settings”中进行。",
-    "settings.webInstance.help": "提供 HomeApp 的 web 实例（默认：web.0）",
+    "settings.webInstance.help": "提供 HomeApp 的 web 实例（默认：web.0）；选择“全部”时，每个 web 实例都提供 HomeApp",
     "settings.webInstance.label": "web 适配器实例",
     "tab.help": "帮助",
     "tab.settings": "设置"

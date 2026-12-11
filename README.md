@@ -134,6 +134,12 @@ git push origin main v1.0.1 # the command prints the exact line
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
+### **WORK IN PROGRESS**
+
+#### Added
+
+- **All web instances.** HomeApp can be reached through every web instance: choose "all" as web adapter instance and pick the main web instance (default `web.0`). HomeApp runs in the main web instance only, so there is one set of settings, history and alarms, and every notification is sent once. The other web instances forward everything below `/homeapp/` to it, including the live connection and the camera streams. A forwarded request is signed and runs with the rights of the user who signed in at the web instance it came through (see the documentation, "All web instances").
+
 ### 1.4.0 (2026-12-11)
 
 #### Added

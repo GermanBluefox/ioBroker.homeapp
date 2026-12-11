@@ -24,8 +24,10 @@
     "settings.afterSave": "После сохранения выбранный экземпляр web автоматически загружает HomeApp. Откройте его в браузере по адресу http(s)://<ioBroker host>:<web port>/homeapp/ – или воспользуйтесь ссылкой «Open HomeApp» в списке экземпляров.",
     "settings.connection.title": "Подключение к адаптеру web",
     "settings.documentation": "Документация на GitHub",
+    "settings.mainWebInstance.help": "При всех экземплярах web HomeApp работает в этом; остальные перенаправляют ему /homeapp/ вместе с вошедшим в них пользователем",
+    "settings.mainWebInstance.label": "Основной экземпляр web",
     "settings.noCredentials": "HomeApp читает и записывает точки данных ioBroker напрямую через адаптер web – вводить адрес, пользователя или пароль не нужно. Все остальные настройки (источник данных, устройства, комнаты, язык, камеры, погода …) выполняются непосредственно в приложении в разделе «Settings».",
-    "settings.webInstance.help": "Экземпляр web, через который работает HomeApp (по умолчанию: web.0)",
+    "settings.webInstance.help": "Экземпляр web, через который работает HomeApp (по умолчанию: web.0); при «все» HomeApp доступна в каждом экземпляре web",
     "settings.webInstance.label": "Экземпляр адаптера web",
     "tab.help": "Справка",
     "tab.settings": "Настройки"

@@ -24,8 +24,10 @@
     "settings.afterSave": "Depois de guardar, a instância web selecionada carrega a HomeApp automaticamente. Abra-a no navegador em http(s)://<ioBroker host>:<web port>/homeapp/ – ou use a ligação “Open HomeApp” na lista de instâncias.",
     "settings.connection.title": "Ligação ao adaptador web",
     "settings.documentation": "Documentação no GitHub",
+    "settings.mainWebInstance.help": "Com todas as instâncias web, a HomeApp é executada nesta; as outras reencaminham /homeapp/ para ela com o utilizador nelas autenticado",
+    "settings.mainWebInstance.label": "Instância web principal",
     "settings.noCredentials": "A HomeApp lê e escreve os pontos de dados do ioBroker diretamente através do adaptador web – não é necessário introduzir endereço, utilizador nem palavra-passe. Todas as outras definições (fonte de dados, dispositivos, divisões, idioma, câmaras, meteorologia …) são feitas diretamente na aplicação em “Settings”.",
-    "settings.webInstance.help": "A instância web que disponibiliza a HomeApp (predefinição: web.0)",
+    "settings.webInstance.help": "A instância web que disponibiliza a HomeApp (predefinição: web.0); com «todas», todas as instâncias web a disponibilizam",
     "settings.webInstance.label": "Instância do adaptador web",
     "tab.help": "Ajuda",
     "tab.settings": "Configurações"

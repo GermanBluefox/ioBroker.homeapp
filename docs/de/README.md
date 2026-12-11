@@ -104,6 +104,15 @@ Jeder Bereich der Einstellungen erklärt in einem Kasten, **wozu er dient**, wel
 
 Alle weiteren Funktionen (Kameras, Wetter, PV-Anlage, Spotify, 3D-Drucker, Rasenmäher, Müllabfuhr, Lüftung, Pushover, Module) richtest du ebenfalls in der App unter **Einstellungen** ein. Gespeicherte Einstellungen gelten für alle Geräte – mit Ausnahme von **Anzeige & Bedienung**: Diese Einstellungen wirken sofort und nur auf dem aktuellen Gerät. Eine Kurzhilfe findest du in der App unter **Einstellungen → Hilfe**.
 
+### Alle web-Instanzen
+
+Soll HomeApp über mehrere web-Instanzen erreichbar sein – etwa eine ohne Anmeldung für die Wandtablets zu Hause und eine mit Anmeldung und HTTPS für den Zugriff von außen –, wähle als **Web-Adapter-Instanz** **alle** und dazu die **Haupt-web-Instanz** (Standard `web.0`). HomeApp läuft dann nur in der Haupt-web-Instanz, mit einem Satz Einstellungen, Verlauf und Alarme, und verschickt jede Benachrichtigung einmal. Die anderen web-Instanzen leiten alles unter `/homeapp/` an sie weiter, auch die Live-Verbindung und die Kamerastreams.
+
+- Eine weitergeleitete Anfrage läuft mit den Rechten des Benutzers, der an der web-Instanz angemeldet ist, über die sie kam – oder mit dem Standardbenutzer dieser web-Instanz, wenn sie ohne Anmeldung läuft. Die weiterleitende web-Instanz signiert die Anfrage mit einem Schlüssel, der aus dem Geheimnis der ioBroker-Installation abgeleitet ist. So kann niemand sonst Anfragen in ihrem Namen schicken, und über die Haupt-web-Instanz darf eine Anfrage nicht mehr als dort, wo sie ankam: Einstellungen ändern zum Beispiel weiterhin nur Administratoren.
+- Die Haupt-web-Instanz muss laufen. Auf einem anderen Host (Multihost) erreichen die anderen Hosts sie unter der Adresse, an die ihre web-Instanz gebunden ist, sonst unter der Adresse ihres Hosts; eine an `127.0.0.1` gebundene web-Instanz ist nur vom eigenen Host aus erreichbar.
+- Nutzt die Haupt-web-Instanz HTTPS, prüft die Weiterleitung ihr Zertifikat nicht; selbst signierte Zertifikate funktionieren also.
+- Kiosk-Agenten dürfen an jede web-Instanz melden. HomeApp sieht dann aber die Adresse der weiterleitenden web-Instanz statt der des Agenten.
+
 ## Datenquellen und Adapter
 
 HomeApp spricht nicht selbst mit deinen Geräten, sondern nimmt alle Gerätedaten aus ioBroker. Ein Rasenmäher, eine PV-Anlage, eine Wärmepumpe, eine Klimaanlage oder eine Wetterstation erscheint deshalb erst, wenn der **ioBroker-Adapter des Herstellers** installiert ist, läuft und die Datenpunkte liefert. HomeApp selbst ist herstellerunabhängig: Ein Gerät ist ein Typ (z. B. Rasenmäher) plus eine Zuordnung seiner Funktionen (Zustand, Akku, Start …) zu beliebigen ioBroker-Datenpunkten.

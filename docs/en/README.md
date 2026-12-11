@@ -100,6 +100,15 @@ Every section of the settings explains in a box **what it is for**, its **kind**
 
 All other features (cameras, weather, PV system, Spotify, 3D printers, lawn mower, waste collection, ventilation, Pushover, modules) are also set up in the app under **Settings**. Saved settings apply to all devices – except **Display & controls**, which takes effect immediately and only on the current device. A short help is available in the app under **Settings → Help**.
 
+### All web instances
+
+To reach HomeApp through several web instances – for example one without login for the wall tablets at home and one with login and HTTPS for access from outside – choose **all** as **web adapter instance** and pick the **main web instance** (default `web.0`). HomeApp then runs in the main web instance only, with one set of settings, history and alarms, and sends every notification once. The other web instances forward everything below `/homeapp/` to it, including the live connection and the camera streams.
+
+- A forwarded request runs with the rights of the user who signed in at the web instance it came through – or of that web instance's default user if it runs without authentication. The forwarding web instance signs the request with a key derived from the secret of the ioBroker installation, so nobody else can send requests in its name, and a request can not do more through the main web instance than it could where it came in: changing the settings, for example, still needs an administrator.
+- The main web instance must be running. On another host (multihost) the other hosts reach it at the address its web instance is bound to, else at the address of its host; a web instance bound to `127.0.0.1` can only be reached from its own host.
+- If the main web instance uses HTTPS, the forwarding does not check its certificate, so self-signed certificates work.
+- Kiosk agents may report to any web instance. HomeApp then sees the address of the forwarding web instance instead of the agent's own.
+
 ## Data sources and adapters
 
 HomeApp does not talk to your devices itself; it takes all device data from ioBroker. A lawn mower, PV system, heat pump, air conditioner or weather station therefore only appears once the **manufacturer's ioBroker adapter** is installed, running and providing its datapoints. HomeApp itself is manufacturer independent: a device is a type (e.g. lawn mower) plus a mapping of its functions (state, battery, start …) to arbitrary ioBroker datapoints.

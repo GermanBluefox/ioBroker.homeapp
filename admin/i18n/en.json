@@ -24,8 +24,10 @@
     "settings.afterSave": "After saving, the selected web instance loads HomeApp automatically. Open it in the browser at http(s)://<ioBroker host>:<web port>/homeapp/ – or use the “Open HomeApp” link in the instance list.",
     "settings.connection.title": "Connection to the web adapter",
     "settings.documentation": "Documentation on GitHub",
+    "settings.mainWebInstance.help": "With all web instances, HomeApp runs in this one; the others forward /homeapp/ to it with the user signed in at them",
+    "settings.mainWebInstance.label": "Main web instance",
     "settings.noCredentials": "HomeApp reads and writes the ioBroker datapoints directly through the web adapter – no address, user or password needs to be entered. All other settings (data source, devices, rooms, language, cameras, weather …) are made directly in the app under “Settings”.",
-    "settings.webInstance.help": "The web instance that serves HomeApp (default: web.0)",
+    "settings.webInstance.help": "The web instance that serves HomeApp (default: web.0); with “all” every web instance serves it",
     "settings.webInstance.label": "Web adapter instance",
     "tab.help": "Help",
     "tab.settings": "Settings"

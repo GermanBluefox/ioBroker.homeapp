@@ -18,6 +18,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { foreignRequest } from '../auth.js';
 import { getServerLocale, localizedSerializer, negotiate, normalizeLocale, stringifyLocalized } from '../i18n/index.js';
 import * as timers from '../util/timers.js';
+import { interceptUpgrades } from '../util/upgrades.js';
 
 /** State changes are collected this long and then pushed as one message. */
 const PUSH_DELAY_MS = 80;
@@ -226,40 +227,6 @@ export function attachLivePush(server, { wss }, { authorized, statusPayload, onR
       ws.close();
     }
     wss.close();
-  };
-}
-
-/**
- * Routes the upgrade requests that `matches` accepts to `upgrade`, ahead of every 'upgrade' listener of
- * `server` (by wrapping `server.emit`).
- *
- * @param {import('node:http').Server} server the HTTP server whose upgrades are intercepted
- * @param {(req: import('node:http').IncomingMessage) => boolean} matches whether an upgrade request is ours
- * @param {(req: import('node:http').IncomingMessage, socket: import('node:stream').Duplex, head: Buffer) => void} upgrade
- *   handles a matching upgrade request
- * @returns {() => void} stops intercepting
- */
-function interceptUpgrades(server, matches, upgrade) {
-  let active = true;
-  const originalEmit = server.emit;
-  const emit = function (event, ...args) {
-    if (active && event === 'upgrade' && matches(args[0])) {
-      upgrade(...args);
-      return true;
-    }
-    return originalEmit.call(this, event, ...args);
-  };
-  server.emit = emit;
-  // Node treats a request as an upgrade only while the server has an 'upgrade' listener
-  const keepUpgrades = () => {};
-  server.on('upgrade', keepUpgrades);
-  return () => {
-    active = false;
-    // if someone wrapped emit after us, ours stays in their chain and just passes everything on
-    if (server.emit === emit) {
-      server.emit = originalEmit;
-    }
-    server.off('upgrade', keepUpgrades);
   };
 }
 

@@ -187,7 +187,8 @@
     ]
   },
   "native": {
-    "webInstance": "web.0"
+    "webInstance": "web.0",
+    "mainWebInstance": "web.0"
   },
   "instanceObjects": [
     {
