@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { localizeResponses } from '../src/i18n/index.js';
 import { registerApiRoutes } from '../src/routes/index.js';
-import { requireAdmin } from '../src/app/access.js';
+import { requireAdmin, requireOperateRight } from '../src/app/access.js';
 import { IoBrokerSource } from '../src/iobroker.js';
 
 test('disabled modules reject direct API requests', async (t) => {
@@ -246,4 +246,102 @@ test('administrators are the user admin and the members of the group administrat
   assert.equal(await source.isAdministrator('system.user.admin'), true);
   assert.equal(reads, 1, 'the groups are read once and reused for a while');
   assert.equal(await new IoBrokerSource(null).isAdministrator('system.user.anna'), true, 'without ioBroker everybody is');
+});
+
+test('operating needs the right to write states; a user without it may only look', async (t) => {
+  const writes = [];
+  const app = express();
+  app.use(express.json());
+  app.use(localizeResponses());
+  const userOf = (req) => `system.user.${req.get('x-user')}`;
+  const isAdmin = async (req) => req.get('x-user') === 'admin';
+  app.use(requireAdmin(isAdmin));
+  app.use(requireOperateRight(async (req) => req.get('x-user') !== 'viewer'));
+  registerApiRoutes(app, {
+    store: {
+      publicConfig: () => ({}),
+      editableConfig: () => ({}),
+      raw: {},
+      update: () => {},
+      stateIds: () => new Set(['light.living']),
+      effective: { scenes: [{ id: 'evening', actions: [{ state: 'light.living', value: false }] }] },
+    },
+    getSource: () => ({ states: new Map(), set: async (...args) => writes.push(args), search: () => [] }),
+    userOf,
+    isAdmin,
+    motion: { recent: [] },
+    alerts: { list: () => [], ackAll: () => 0 },
+    printer: { data: null },
+    spotify: { current: () => null },
+    statusPayload: () => ({}),
+    cameraList: () => [],
+    allAlerts: () => [],
+  });
+  const server = app.listen(0);
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await new Promise((resolve) => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const call = (user, method, url, body) =>
+    fetch(`${base}${url}`, {
+      method,
+      headers: { 'content-type': 'application/json', 'x-user': user, 'accept-language': 'en' },
+      body: body && JSON.stringify(body),
+    });
+
+  const refused = await call('viewer', 'POST', '/api/state', { id: 'light.living', value: true });
+  assert.deepEqual(
+    [refused.status, await refused.json()],
+    [403, { error: 'This user may only look: in ioBroker it has no right to write states.' }],
+  );
+  assert.equal((await call('viewer', 'POST', '/api/scenes/evening/run')).status, 403);
+  assert.equal((await call('viewer', 'POST', '/api/alerts/ack')).status, 403);
+  assert.deepEqual(writes, [], 'nothing was written for the viewer');
+  // looking stays possible
+  assert.equal((await call('viewer', 'GET', '/api/config')).status, 200);
+  assert.equal((await call('viewer', 'GET', '/api/alerts')).status, 200);
+
+  assert.equal((await call('anna', 'POST', '/api/state', { id: 'light.living', value: true })).status, 200);
+  assert.deepEqual(writes, [['light.living', true, { user: 'system.user.anna' }]]);
+});
+
+test('requireOperateRight refuses when the check fails', async () => {
+  const middleware = requireOperateRight(async () => {
+    throw new Error('ioBroker does not answer');
+  });
+  let status = 0;
+  let passed = false;
+  const res = { status: (code) => ((status = code), res), json: () => res };
+  await middleware({ method: 'POST' }, res, () => (passed = true));
+  assert.equal(status, 403);
+  assert.equal(passed, false);
+  await middleware({ method: 'GET' }, res, () => (passed = true));
+  assert.equal(passed, true, 'reading needs no check');
+});
+
+test('mayOperate: administrators and members of a group that may write states', async () => {
+  const adapter = {
+    getForeignObjectsAsync: async () => ({
+      'system.group.administrator': {
+        _id: 'system.group.administrator',
+        common: { members: ['system.user.bob'], acl: { state: { write: false } } },
+      },
+      'system.group.user': {
+        _id: 'system.group.user',
+        common: { members: ['system.user.anna'], acl: { state: { read: true, write: true } } },
+      },
+      'system.group.viewer': {
+        _id: 'system.group.viewer',
+        common: { members: ['system.user.viewer'], acl: { state: { read: true, write: false } } },
+      },
+      'system.group.legacy': { _id: 'system.group.legacy', common: { members: ['system.user.old'] } },
+    }),
+  };
+  const source = new IoBrokerSource(adapter);
+  assert.equal(await source.mayOperate('system.user.admin'), true);
+  assert.equal(await source.mayOperate('system.user.bob'), true, 'administrators always may');
+  assert.equal(await source.mayOperate('system.user.anna'), true);
+  assert.equal(await source.mayOperate('system.user.viewer'), false);
+  assert.equal(await source.mayOperate('system.user.old'), false, 'a group without permissions grants nothing');
+  assert.equal(await source.mayOperate('system.user.nobody'), false);
+  assert.equal(await new IoBrokerSource(null).mayOperate('system.user.viewer'), true, 'without ioBroker everybody may');
 });

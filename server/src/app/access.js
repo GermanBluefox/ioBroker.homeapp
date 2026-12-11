@@ -2,13 +2,18 @@
  * Who may change the app itself.
  *
  * Operating the home – switching devices, running scenes, playing music, acknowledging notifications – is
- * open to every user logged in at the web adapter; ioBroker checks the rights of that user on every write
- * (see iobroker.js). Changing the app – settings, start page, modules, device discovery, the datapoint search
+ * open to every user logged in at the web adapter who may write states (a group with "State permissions ->
+ * write"); ioBroker checks the rights of that user on every write as well (see iobroker.js). A user without
+ * that right may only look, also at what ioBroker does not check itself: the 3D printer, Spotify, the
+ * notifications and the demo installation. Changing the app – settings, start page, modules, device discovery, the datapoint search
  * over all objects, linked accounts – needs an ioBroker administrator: the user `admin` or a member of the
  * group `administrator`. With web's authentication switched off, web's default user is the user of every
  * request. Without ioBroker (development server) everybody is an administrator.
  */
 import { fail } from '../routes/respond.js';
+
+/** Methods that only read; every other request changes something. */
+const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** Requests that change the app rather than operate the home: method and path below the app. */
 export const ADMIN_ROUTES = Object.freeze([
@@ -66,5 +71,22 @@ export function requireAdmin(isAdmin) {
     }
     const admin = await isAdmin(req).catch(() => false);
     return admin ? next() : fail(res, 403, 'api.adminOnly');
+  };
+}
+
+/**
+ * Middleware that answers every changing request (any method but GET, HEAD and OPTIONS) with 403 unless the
+ * user may operate the home (see IoBrokerSource#mayOperate). A failed check refuses as well.
+ *
+ * @param {(req: import('express').Request) => Promise<boolean>} mayOperate
+ * @returns {import('express').RequestHandler}
+ */
+export function requireOperateRight(mayOperate) {
+  return async (req, res, next) => {
+    if (READ_METHODS.has(req.method)) {
+      return next();
+    }
+    const allowed = await mayOperate(req).catch(() => false);
+    return allowed ? next() : fail(res, 403, 'api.viewOnly');
   };
 }
