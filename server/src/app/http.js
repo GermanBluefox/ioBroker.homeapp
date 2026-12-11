@@ -71,7 +71,13 @@ export function createApp(ctx, { broadcast, publicDir, wsToken, userOf }) {
   const isAdmin = async (req) => (userOf ? ctx.iobroker.isAdministrator(userOf(req)) : true);
   app.use(requireAdmin(isAdmin));
   // operating the home needs the right to write states; without it a user may only look
-  app.use(requireOperateRight(async (req) => (userOf ? ctx.iobroker.mayOperate(userOf(req)) : true)));
+  app.use(
+    requireOperateRight(
+      async (req) => (userOf ? ctx.iobroker.mayOperate(userOf(req)) : true),
+      // in demo mode the visitors of a view-only instance may still play with the simulated installation
+      () => ({ demo: ctx.store.isDemo, printer: ctx.printer.demo, spotify: ctx.spotify.demo }),
+    ),
+  );
 
   registerExtensionRoutes(app, { registry: extensions, onChange: () => store.extensionsChanged() });
   registerApiRoutes(app, {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { localizeResponses } from '../src/i18n/index.js';
 import { registerApiRoutes } from '../src/routes/index.js';
-import { requireAdmin, requireOperateRight } from '../src/app/access.js';
+import { onlySimulated, requireAdmin, requireOperateRight } from '../src/app/access.js';
 import { IoBrokerSource } from '../src/iobroker.js';
 
 test('disabled modules reject direct API requests', async (t) => {
@@ -256,7 +256,13 @@ test('operating needs the right to write states; a user without it may only look
   const userOf = (req) => `system.user.${req.get('x-user')}`;
   const isAdmin = async (req) => req.get('x-user') === 'admin';
   app.use(requireAdmin(isAdmin));
-  app.use(requireOperateRight(async (req) => req.get('x-user') !== 'viewer'));
+  let simulated = {};
+  app.use(
+    requireOperateRight(
+      async (req) => req.get('x-user') !== 'viewer',
+      () => simulated,
+    ),
+  );
   registerApiRoutes(app, {
     store: {
       publicConfig: () => ({}),
@@ -302,6 +308,36 @@ test('operating needs the right to write states; a user without it may only look
 
   assert.equal((await call('anna', 'POST', '/api/state', { id: 'light.living', value: true })).status, 200);
   assert.deepEqual(writes, [['light.living', true, { user: 'system.user.anna' }]]);
+
+  // in demo mode the viewer may play with the simulated installation, but nothing else
+  simulated = { demo: true };
+  writes.length = 0;
+  assert.equal((await call('viewer', 'POST', '/api/state', { id: 'light.living', value: false })).status, 200);
+  assert.equal((await call('viewer', 'POST', '/API/Scenes/evening/run/')).status, 200);
+  assert.equal((await call('viewer', 'POST', '/api/alerts/ack')).status, 200);
+  assert.deepEqual(writes, [
+    ['light.living', false, { user: 'system.user.viewer' }],
+    ['light.living', false, { user: 'system.user.viewer' }],
+  ]);
+  assert.equal((await call('viewer', 'POST', '/api/printer/command', { action: 'pause' })).status, 403, 'a real printer');
+  assert.equal((await call('viewer', 'POST', '/api/waste/refresh')).status, 403);
+});
+
+test('only requests to something simulated pass for a user who may only look', () => {
+  const req = (method, path) => ({ method, path });
+  assert.equal(onlySimulated(req('POST', '/api/state'), {}), false);
+  assert.equal(onlySimulated(req('POST', '/api/state'), { demo: true }), true);
+  assert.equal(onlySimulated(req('POST', '/api/scenes/evening/run'), { demo: true }), true);
+  assert.equal(onlySimulated(req('POST', '/api/alerts/door/ack'), { demo: true }), true);
+  assert.equal(onlySimulated(req('PUT', '/api/state'), { demo: true }), false, 'only the method of the route');
+  assert.equal(onlySimulated(req('POST', '/api/state/x'), { demo: true }), false);
+  // printer and Spotify count by themselves: in demo mode a configured printer or linked account is real
+  assert.equal(onlySimulated(req('POST', '/api/printer/command'), { demo: true }), false);
+  assert.equal(onlySimulated(req('POST', '/api/printer/command'), { printer: true }), true);
+  assert.equal(onlySimulated(req('POST', '/api/spotify/command'), { demo: true, printer: true }), false);
+  assert.equal(onlySimulated(req('POST', '/api/spotify/command'), { spotify: true }), true);
+  assert.equal(onlySimulated(req('POST', '/api/spotify/logout'), { demo: true, spotify: true }), false);
+  assert.equal(onlySimulated(req('POST', '/api/waste/refresh'), { demo: true, printer: true, spotify: true }), false);
 });
 
 test('requireOperateRight refuses when the check fails', async () => {
